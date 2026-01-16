@@ -1,0 +1,188 @@
+@page "/users"
+@using UserManagementBlazorProject.Data
+@using UserManagementBlazorProject.Models
+@using Microsoft.EntityFrameworkCore
+@rendermode InteractiveServer
+@inject AppDbContext Db
+
+<h3>Users</h3>
+
+<button type="button" class="btn btn-primary" @onclick="OpenModal">
+    Add User
+</button>
+
+@if (users.Any())
+{
+    <table class="table mt-3">
+        <thead>
+        <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Surname</th>
+            <th>Username</th>
+            <th>Email</th>
+            <th>Phone</th>
+            <th>Gender</th>
+            <th>Birth Date</th>
+            <th>Registered Date</th>
+            <th>Actions</th>
+        </tr>
+        </thead>
+        <tbody>
+        @foreach (var user in users)
+        {
+            <tr>
+                <td>@user.Id</td>
+                <td>@user.Name</td>
+                <td>@user.Surname</td>
+                <td>@user.Username</td>
+                <td>@user.Email</td>
+                <td>@user.PhoneNumber</td>
+                <td>@user.Gender</td>
+                <td>@user.BirthDate.ToShortDateString()</td>
+                <td>@user.RegistrationDate</td>
+                <td>
+                    <button class="btn btn-warning me-2"
+                            @onclick="() => EditUser(user.Id)">
+                        Edit
+                    </button>
+
+                    <button class="btn btn-danger"
+                            @onclick="() => DeleteUser(user.Id)">
+                        Delete
+                    </button>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}
+
+@if (showModal)
+{
+    <div class="modal-backdrop fade show"></div>
+
+    <div class="modal show d-block">
+        <div class="modal-dialog">
+            <div class="modal-content">
+
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        @(editingUserId is null ? "Add User" : "Edit User")
+                    </h5>
+                    <button class="btn-close" @onclick="CloseModal"></button>
+                </div>
+
+                <div class="modal-body">
+                    <input class="form-control mb-2" placeholder="Name" @bind="newUser.Name" />
+                    <input class="form-control mb-2" placeholder="Surname" @bind="newUser.Surname" />
+                    <input class="form-control mb-2" placeholder="Username" @bind="newUser.Username" />
+                    <input class="form-control mb-2" placeholder="Email" @bind="newUser.Email" />
+                    <input class="form-control mb-2" placeholder="Phone Number" @bind="newUser.PhoneNumber" />
+                    <input class="form-control mb-2" placeholder="Gender" @bind="newUser.Gender" />
+                    <input class="form-control mb-2 text-danger" type="date" @bind="newUser.BirthDate" />
+                </div>
+
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" @onclick="CloseModal">Cancel</button>
+                    <button class="btn btn-success" @onclick="SaveUser">Save</button>
+                </div>
+
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private List<User> users = new();
+    private User newUser = new();
+    private bool showModal;
+    private int? editingUserId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        users = await Db.Users.ToListAsync();
+    }
+
+    private void OpenModal()
+    {
+        newUser = new User
+        {
+            Name = "",
+            Surname = "",
+            Username = "",
+            Email = "",
+            PhoneNumber = "",
+            Gender = "Female",
+            BirthDate = new DateTime(2000, 1, 1),
+            RegistrationDate = DateTime.UtcNow
+        };
+
+        editingUserId = null;
+        showModal = true;
+    }
+
+    private void CloseModal()
+    {
+        showModal = false;
+        editingUserId = null;
+    }
+
+    private async Task SaveUser()
+    {
+        if (editingUserId is null)
+        {
+            Db.Users.Add(newUser);
+        }
+        else
+        {
+            var user = await Db.Users.FirstAsync(u => u.Id == editingUserId);
+
+            user.Name = newUser.Name;
+            user.Surname = newUser.Surname;
+            user.Username = newUser.Username;
+            user.Email = newUser.Email;
+            user.PhoneNumber = newUser.PhoneNumber;
+            user.Gender = newUser.Gender;
+            user.BirthDate = newUser.BirthDate;
+        }
+
+        await Db.SaveChangesAsync();
+        users = await Db.Users.ToListAsync();
+
+        showModal = false;
+        editingUserId = null;
+    }
+
+    private async Task DeleteUser(int userId)
+    {
+        var user = await Db.Users.FindAsync(userId);
+        if (user is null) return;
+
+        Db.Users.Remove(user);
+        await Db.SaveChangesAsync();
+
+        users = await Db.Users.ToListAsync();
+    }
+
+    private async Task EditUser(int userId)
+    {
+        var user = await Db.Users.FirstAsync(u => u.Id == userId);
+
+        newUser = new User
+        {
+            Id = user.Id,
+            Name = user.Name,
+            Surname = user.Surname,
+            Username = user.Username,
+            Email = user.Email,
+            PhoneNumber = user.PhoneNumber,
+            Gender = user.Gender,
+            BirthDate = user.BirthDate,
+            RegistrationDate = user.RegistrationDate
+        };
+
+        editingUserId = userId;
+        showModal = true;
+    }
+}
