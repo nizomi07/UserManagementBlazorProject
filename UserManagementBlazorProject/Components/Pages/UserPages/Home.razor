@@ -79,7 +79,10 @@
                     <input class="form-control mb-2" placeholder="Username" @bind="newUser.Username" />
                     <input class="form-control mb-2" placeholder="Email" @bind="newUser.Email" />
                     <input class="form-control mb-2" placeholder="Phone Number" @bind="newUser.PhoneNumber" />
-                    <input class="form-control mb-2" placeholder="Gender" @bind="newUser.Gender" />
+                    <select class="form-control mb-2" placeholder="Gender" @bind="newUser.Gender">
+                        <option> Male </option>
+                        <option> Female </option>
+                    </select>
                     <input class="form-control mb-2 text-danger" type="date" @bind="newUser.BirthDate" />
                 </div>
 
@@ -113,7 +116,7 @@
             Username = "",
             Email = "",
             PhoneNumber = "",
-            Gender = "Female",
+            // Gender = "Female",
             BirthDate = new DateTime(2000, 1, 1),
             RegistrationDate = DateTime.UtcNow
         };
